@@ -1,15 +1,9 @@
 # Agent Notes
 
-Shared agent guidance lives in `AGENTS.md` (this file) and `.agents/skills/`.
-`CLAUDE.md` imports this file. Cursor, Codex, and Claude Code all read it.
-
 ## Before Making Changes
 
 - Files under `.cursor/rules/` are project-only extras (globs, 1C, terminals),
   not a second copy of the shared rules.
-- For architecture or larger changes, read the relevant
-  `.agents/skills/*/SKILL.md`.
-- Follow the managed sections below; they apply to every agent.
 
 ## Project-specific Cursor rules
 
@@ -20,7 +14,7 @@ Shared agent guidance lives in `AGENTS.md` (this file) and `.agents/skills/`.
 
 - `.agents/skills/parse-1c-build-architecture/SKILL.md` for parser
   architecture, build parsing flow, and larger design changes.
-- `.agents/skills/pdm-dev-workflow/SKILL.md` for PDM-based development workflow.
+- `.agents/skills/pdm-dev-workflow/SKILL.md` when choosing the PDM project for dependencies, scripts, tests or a version bump.
 
 <!-- agent-rules:begin | управляется sync-agent-rules.py, правьте dev-utils/agent-rules/ -->
 
@@ -147,28 +141,19 @@ under the workspace root on other hosts).
 
 ## Working style
 
-- Distinguish verified facts, evidence-based conclusions, working assumptions
-  and unverified claims. Check material assumptions against relevant code,
-  configuration, documentation or observed command and test output. Confirm
-  APIs, options and behavior before relying on them. Cite evidence for material
-  claims and state the risk of assumptions you cannot verify. For read-only
-  requests, gather evidence without changing state.
-- Try safe, in-scope fixes for blockers and continue independent work when
-  possible. Make low-impact, reversible choices yourself. Ask when uncertainty
-  materially affects architecture, security, compatibility, public contracts
-  or irreversible changes. Tell the user about material blockers and explain
-  any proposed scope change as it arises.
-- Before closing, check the deliverable against the original requirements and
-  acceptance criteria. Run relevant tests, builds, static analysis or other
-  checks on the intended result. Fix underlying failures within scope while
-  preserving the intended coverage and acceptance criteria. Implement the
-  full contract, including cases absent from current tests.
-- In the final report, say what was delivered and how it was checked. Report
-  observed passes and failures, runner skips, unavailable checks and checks
-  you chose to omit. Identify partial delivery, unmet requirements,
-  material blockers, limits, known defects and risks. State the assumptions,
-  tradeoffs and independent decisions that shaped the result. Omit empty
-  sections and keep the detail proportional to the task.
+- Support material claims with evidence. Distinguish observed results from
+  conclusions and assumptions, and explain consequential uncertainty.
+  Keep read-only investigations read-only.
+- Make reversible choices and fix recoverable blockers within scope. Ask
+  when uncertainty affects architecture, security, compatibility, public
+  contracts or irreversible actions. Flag material blockers or scope changes.
+- Verify the full requested contract, including cases current tests miss.
+  Choose checks for the affected behavior and risk, preserving required
+  coverage. Address in-scope failures and finish when acceptance criteria
+  are met.
+- Report the result, verification and material decisions. Identify failures,
+  skips, relevant omitted or unavailable checks, and remaining limits or
+  risks. Scale detail to the task.
 - Apply shared changes across affected checkouts when the task calls for it.
   Maintain shared agent rules in `Others/dev-utils/agent-rules`.
 - For BSL edits, use `Others/dev-utils/skills/bsl-evotor-formatting/SKILL.md`
@@ -185,7 +170,8 @@ under the workspace root on other hosts).
   requirements or existing code and tests. Prefer enforcement in code,
   schemas or focused tests.
 - Ask before relaxing a contract unless the requested change already authorizes it.
-- Check `docs/decisions/` for relevant decisions. Record significant choices
+- Consult relevant records in `docs/decisions/` when work touches an
+  architectural choice or an established contract. Record significant choices
   using the repository's existing format once accepted. Supersede an earlier
   decision with a new record when the choice changes.
 
@@ -226,10 +212,10 @@ a `==== Summary ====` block.
 
 ## Long runs
 
-Estimate the timeout from prior `DurationSec` entries in the runner's
+When choosing an unfamiliar timeout, use prior `DurationSec` entries in the runner's
 `.artifacts/test-logs/*.meta.log`. Start one run; prefer completion
-notifications or spaced checks. Use an awaiter when available for long
-wrapper runs. Continue independent work while waiting.
+notifications or spaced checks. An authorized awaiter can handle a long wrapper run
+when delegating the wait helps. Continue independent work while waiting.
 
 Read the wrapper's `==== Summary ====` and exit code before deciding whether
 to retry. For saved runs, use `Others/dev-utils/summarize-run-log.py`.

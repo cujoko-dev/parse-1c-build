@@ -221,4 +221,16 @@ Read the wrapper's `==== Summary ====` and exit code before deciding whether
 to retry. For saved runs, use `Others/dev-utils/summarize-run-log.py`.
 Open raw logs around the reported failure or when diagnosing a stalled run.
 
+## Reserve shared 1C infobases on Emma
+
+Use [1c-infobase-management](.agents/skills/1c-infobase-management/SKILL.md)
+when sharing an Emma registration or the Emma-VM1 desktop. Current
+`run-1c-vm.py`, Exchange `test-1c` and the Evotor `ib-process` and
+`fresh-extension` commands reserve their server targets. Keep the normal
+machine-wide 1C lock. For direct Vanessa MCP,
+COM or Configurator access, reserve the target before preparation and keep
+it through session cleanup. Wait for other users. Never disconnect their
+sessions, restore over them or remove their locks. Use managed disposable
+copies only with a verified template for the requested configuration.
+
 <!-- agent-rules:end -->

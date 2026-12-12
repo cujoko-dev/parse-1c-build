@@ -1,0 +1,3 @@
+interface:
+  display_name: "1C infobase reservations"
+  short_description: "Coordinate 1C runs and isolated syntax checks on Emma"

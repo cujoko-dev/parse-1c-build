@@ -1,13 +1,8 @@
 ---
 name: parse-1c-build-architecture
 description: >-
-  Architecture of parse-1c-build: EPF/ERF/CF/CFE unpack/pack pipeline
-  (v8unpack, V8Reader, gcomp),
-  BSL extraction layout (prefixes 0_/1_/2_/9_, objects/Class/Name for CF),
-  meta/bin structure,
-  and round-trip rebuild. Use when modifying Parser/Builder, extending BSL
-  split/merge,
-  debugging roundtrip mismatches, or working with the p1cb CLI.
+  Change p1cb Parser/Builder behavior or diagnose 1C unpack/rebuild differences,
+  including BSL split/merge, form streams and bin/meta layouts.
 ---
 
 # parse-1c-build: архитектура парсера
@@ -20,6 +15,7 @@ description: >-
 - `.epf`/`.erf` — через **v8unpack** (по умолчанию) или deprecated **V8Reader +
   1C платформа**
 - `.cf`/`.cfe` — через **v8unpack** + раскладка `Класс/Объект/`
+- `.cfu` — дельта в исходной раскладке v8unpack, без `cf_layout` и разделения BSL
 - `.md`/`.ert` — через **GComp**
 
 Проект **не** парсит BSL в AST. Он оркестрирует внешние инструменты и добавляет
@@ -37,7 +33,7 @@ description: >-
 | Файл                | Роль                                                                       |
 | ------------------- | -------------------------------------------------------------------------- |
 | `base.py`           | `Processor`: настройки, пути к `v8unpack`/`gcomp`, deprecated `use_reader` |
-| `parse.py`          | `Parser`: распаковка EPF/ERF/CF/CFE/MD/ERT                                 |
+| `parse.py`          | `Parser`: распаковка EPF/ERF/CF/CFE/CFU/MD/ERT                             |
 | `build.py`          | `Builder`: сборка через v8unpack/GComp                                     |
 | `bsl.py`            | split/merge BSL, префиксы `0_`/`1_`/`2_`/`9_`, `meta/` + `bin/`            |
 | `cf_layout.py`      | CF/CFE: нарезка dump → `Класс/Объект/`, корень конфигурации                |
@@ -51,6 +47,14 @@ description: >-
 - `1_` — все формы (общие и объектов)
 - `2_` — все команды (общие и объектов)
 - `9_` — общие модули (только корень CF)
+
+## Рабочая копия
+
+Перед запуском [Parser.run](../../../src/parse_1c_build/parse.py) проверь
+путь вывода. `_prepare_output_dir` удаляет существующий каталог целиком,
+включая изменённые исходники. Для проверки распаковывай во временный каталог
+за пределами исходной выгрузки. Сборку и повторную распаковку тоже выполняй
+на копиях через `scripts/run.ps1` по [AGENTS.md](../../../AGENTS.md).
 
 ## Пайплайн распаковки EPF/ERF
 
@@ -129,6 +133,7 @@ output_dir/
 
 ```
 Builder.run(output_dir/)
+  → backup старого result.epf (если включён и файл существует)
   → prepare_temp_for_build:
       copy bin/ → flat tree (per meta/renames.txt)
       copy root *.bsl
@@ -136,7 +141,6 @@ Builder.run(output_dir/)
       merge_dir (BSL → placeholder замены обратно)
       delete temp bsl_renames
   → v8unpack -B temp_dir result.epf
-  → backup старого result.epf (опционально)
 ```
 
 ## Структура тестов

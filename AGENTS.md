@@ -20,15 +20,13 @@
 
 ## Workspace map
 
-For work that crosses checkouts or has unclear scope, use the `cujoko-dev`
-MCP (`route_task`, then `get_system` or `get_repo` as needed). If unavailable,
-use `.ai/projects.md` and the relevant system pages at the workspace root
-(`C:\Dev` or `/workspaces`). Include `Others/dev-utils` for shared tooling.
-Follow each affected checkout's local `AGENTS.md` before project commands or
-edits. Maintain the product map in `.ai/`.
+For cross-project or unclear scope, reuse the task's route or call
+`cujoko-dev` (`route_task`, then `get_system` or `get_repo` as needed).
+Fall back to `.ai/projects.md` and the system page at `C:\Dev` or `/workspaces`.
+Maintain the map in `.ai/`. Shared tools live in `Others/dev-utils`.
 
-For 1C metadata, see the XML dumps documented under “1C configuration dumps”
-in `.ai/workspace.md`. Check the dump's version and date before using it.
+For 1C metadata, check the version and date of the XML dump listed in
+`.ai/workspace.md` under “1C configuration dumps”.
 
 ## External project notes (`.notes/`)
 
@@ -39,144 +37,108 @@ Verify notes against code, configuration and tests before relying on them.
 
 ## Temporary files go to `.temp/`
 
-The repository root may have a `.temp/` directory. It is usually a junction to
-`D:\Temp\<project>`, is not in git, and may be missing on other machines.
-
-- **What goes there.** Debug output, experiments, and the output of
-  transformations and builds (obfuscation, parsing, conversion, normalization).
-- **What it replaces.** Use `.temp/` instead of `tmp/`, `test_output/`, and
-  similar directories. Never write that output into tracked test data or
-  fixtures.
-- **No `.temp/`.** Use the system temp directory: `tempfile.mkdtemp()` in
-  Python, `$env:TEMP` in PowerShell.
-- **Git.** Never commit `.temp/` contents.
+Use the checkout's `.temp/` (often a junction to `D:\Temp\<project>`)
+for experiments, debug output, builds and transformations. If absent,
+use system temp (`$env:TEMP` or `tempfile.mkdtemp()`). Keep outputs out
+of tracked fixtures and test data. Never commit `.temp/` contents.
 
 ## Python package manager: PDM
 
-This project manages dependencies and virtual environments with **PDM**.
+Use PDM for dependencies and environments. For requested dependency work,
+use `pdm add` / `pdm remove` and `pdm install` / `pdm sync` in the owning
+project. Using uv, Poetry or `pip install` against the lock needs an explicit
+request.
 
-- Install with `pdm install` or `pdm sync`.
-- Add or remove packages with `pdm add` / `pdm remove`.
-- Run configured scripts with `pdm run -p .dev …`.
-- Do not use `uv`, Poetry, or `pip install` against the project lock unless the
-  user explicitly asks.
-
-**Keep `PDM_USE_UV` unset** on Windows, in WSL, and in the dev container:
-
-- The uv resolver drops PDM's `inherit_metadata` lock strategy. That strips
-  `requires_python` and `groups` from every `pdm.lock` entry.
-- If uv is on for one machine and off for another, the lock flips on every
-  update.
-- It is an environment variable, so it overrides `pdm.toml`.
-
-Before locking, run `pdm config use_uv`: it must print `False`.
+Keep `PDM_USE_UV` unset across Windows, WSL and containers. It overrides
+`pdm.toml`. Before locking, verify `pdm config use_uv` prints `False`.
+The uv resolver drops `inherit_metadata`, losing `requires_python` and
+`groups` and causing lock churn.
 
 ## Python environment safety
 
-This applies to every Python invocation: tests, apps, helpers, one-off scripts,
-and `python -c`.
+Use the project environment for all Python work, including helpers and
+`python -c`. With `.dev/pyproject.toml` use `pdm run -p .dev …`
+(`.dev/.venv`), otherwise use the root `.venv`. Check `sys.executable`
+if uncertain. Reserve base Python for interpreter discovery and stdlib
+workspace tools in `Others/dev-utils`.
 
-- **Use the repository environment.** Run Python through
-  `pdm run -p .dev …`, which uses the nested `.dev/.venv`. Without `.dev`, use
-  the root `.venv`. If unsure which interpreter runs, check `sys.executable`.
-- **Base Python is for discovery only.** Use it for `py -0p` or
-  `python --version`, never for task logic, even a stdlib-only script.
-- **One exception.** The stdlib-only workspace tools in `Others/dev-utils`,
-  such as `summarize-run-log.py` and `sync-agent-rules.py`, run with base
-  `python`.
-- **Never install into base Python or user-site.** If the venv is missing or
-  lacks a dependency, stop and tell the user. Installing into base Python needs
-  the user's explicit OK for that exact action.
-- **`pipx` is not a dev environment.** Use it only for a planned user-facing
-  CLI install or a parity check.
+If a venv or dependency is missing, report the blocked step and continue
+independent work. Never install into user-site. Base Python installs need
+explicit approval for that exact action. Use `pipx` only for a planned
+user CLI install or parity check.
 
 ## Ruff after Python edits
 
-Ruff is a user-level CLI on PATH (`pipx install ruff`), not a project
-dependency.
-
-- After you change Python files, run `ruff check --fix` and `ruff format` on
-  **those files only**, from the repository root so `[tool.ruff]` is picked up.
-- Do not lint the whole tree unless the user asked.
-- If `ruff` is missing from PATH, skip it and tell the user. Do not
-  `pdm add` / `pip install` ruff, and do not install it into a venv.
-- If ruff rewrote a file, re-read only that file before continuing.
+From the repository root, run `ruff check --fix` then `ruff format` on
+changed Python files only. Review any rewrites. Lint the whole tree only
+on request. Use the CLI on PATH. If missing, skip and report it without
+installing Ruff or changing dependencies.
 
 ## Testing
 
-Run Python checks with `pdm run -p .dev …` through the project's run wrapper
-where required. Add or update focused tests when existing checks would miss
-a meaningful regression.
+Run checks through the required project wrapper where applicable.
+For the right test command or dependency and version changes, see
+[pdm-dev-workflow](.agents/skills/pdm-dev-workflow/SKILL.md).
+Add or update focused tests for regressions the current suite would miss.
 
-## Reading files: keep the context small
+## Reading files and skills
 
-Search for relevant symbols, then read the necessary ranges of large files.
-Summarize large logs or datasets with tools before opening details. Reuse
-files already read unless they changed or the relevant context is missing.
+Before project commands or edits, read the checkout's `AGENTS.md`.
+In further checkouts read the local portion and new shared sections
+(`cujoko-dev get_agents_md` supports both). Use the target checkout's
+`.agents/skills/<name>/SKILL.md` for the relevant workflow, even when
+another repository has a skill with the same name.
 
-For the first checkout, read its applicable `AGENTS.md`. In other checkouts,
-read the local portion and any new shared sections. When available,
-`cujoko-dev get_agents_md` returns the local portion and shared headings,
-and can return an individual shared section.
+Reuse unchanged context. Search large files by symbol, summarize logs
+and open only the references needed for the current decision.
 
 ## Shared agent board
 
-Use `python C:\Dev\Others\dev-utils\board.py` from Windows (the same script
-under the workspace root on other hosts).
+Before edits, shared-resource runs or handoffs, run
+`python C:\Dev\Others\dev-utils\board.py read --repo <domain/project>`
+(adapt the workspace root on other hosts). Verify relevant posts.
+For handoffs use `agent-board` or `board.py post -h`.
 
-- Before edits, shared-resource runs or a handoff, read the board with
-  `board.py read --repo <domain/project>`, using the path relative to the
-  workspace. Verify relevant posts against current evidence.
-- Use the `agent-board` skill to post or finish a handoff. Without the skill,
-  see `board.py post -h`.
-- **Machine-wide 1C lock.** Drive 1C through `scripts/run.ps1` in
-  `Python/codemask-1c-core`, `Python/ctl-1c`, `Python/parse-1c-build`, or
-  `Python/protect-1c`. If your checkout has no wrapper, use one of these
-  and pass `-WorkingDirectory`. If a command may drive 1C without triggering
-  auto-detection, use `-Lock 1c`. Exit 2 from lock setup means the command
-  did not start.
-  Exit 75 means the resource is busy: wait with `-LockWaitSec` to avoid
-  repeated launches.
-  Use `-Lock none` only for commands that do not touch 1C.
+**Machine-wide 1C lock.** Use `scripts/run.ps1` in `Python/ctl-1c`,
+`Python/codemask-1c-core`, `Python/parse-1c-build` or `Python/protect-1c`.
+From another checkout pass `-WorkingDirectory`. Set `-Lock 1c` when detection
+may miss a 1C call. Reserve `-Lock none` for work outside 1C. Lock setup
+exit 2 means nothing started. For exit 75 wait with `-LockWaitSec`.
 
 ## Working style
 
-- Support material claims with evidence. Distinguish observed results from
-  conclusions and assumptions, and explain consequential uncertainty.
-  Keep read-only investigations read-only.
-- Make reversible choices and fix recoverable blockers within scope. Ask
-  when uncertainty affects architecture, security, compatibility, public
-  contracts or irreversible actions. Flag material blockers or scope changes.
-- Verify the full requested contract, including cases current tests miss.
-  Choose checks for the affected behavior and risk, preserving required
-  coverage. Address in-scope failures and finish when acceptance criteria
-  are met.
-- Report the result, verification and material decisions. Identify failures,
-  skips, relevant omitted or unavailable checks, and remaining limits or
-  risks. Scale detail to the task.
-- Apply shared changes across affected checkouts when the task calls for it.
-  Maintain shared agent rules in `Others/dev-utils/agent-rules`.
-- For BSL edits, use `Others/dev-utils/skills/bsl-evotor-formatting/SKILL.md`
-  and preserve the project's encoding and line endings.
-- In readiness reviews, trace service boundaries through dependencies and call
-  paths and give a readiness verdict.
-- Expose new validation commands through the project's CLI or menu entry points
-  when users need to run them.
+- Keep read-only tasks read-only and preserve others' changes. Resolve
+  reversible blockers within scope. If a step is blocked, finish independent
+  work. Ask before substituting a different result or when uncertainty
+  affects architecture, security, compatibility, public contracts or
+  irreversible actions.
+- Scale checks to risk and the affected callers and consumers. Cover gaps
+  in existing tests and keep required checks. Verify that the intended cases
+  ran and fix in-scope failures. Finish when the requested outcome and
+  applicable checks are satisfied.
+- Flag significant blockers or scope changes early. Report results with
+  evidence. Distinguish observations from assumptions. Explain material
+  decisions, failures, skips and remaining risks. In readiness reviews,
+  trace service boundaries and give a verdict.
+- Apply shared changes to the affected checkouts. Maintain shared rules in
+  `Others/dev-utils/agent-rules`. Expose user-facing validation commands
+  through the project CLI or menu.
+- For BSL edits, follow `Others/dev-utils/skills/bsl-evotor-formatting/SKILL.md`
+  and preserve encoding and line endings.
 
 ## Invariants and decisions
 
-- Preserve established invariants. A local `## Invariants` section can name
-  each contract and its enforcement. Verify proposed invariants against user
-  requirements or existing code and tests. Prefer enforcement in code,
-  schemas or focused tests.
-- Ask before relaxing a contract unless the requested change already authorizes it.
-- Consult relevant records in `docs/decisions/` when work touches an
-  architectural choice or an established contract. Record significant choices
-  using the repository's existing format once accepted. Supersede an earlier
-  decision with a new record when the choice changes.
+Preserve established contracts. Check local invariants against requirements,
+code and tests. Prefer enforcing them in code, schemas or focused tests.
+Ask before relaxing a contract unless the request authorizes it.
+
+For architectural or contract changes, consult relevant `docs/decisions/`
+records. Document accepted significant decisions in the project's format.
+Supersede an older decision with a new record when it changes.
 
 ## Commit messages
 
+Check the target branch before branching, committing or opening a PR.
 Commit only on explicit request. For changed repositories, suggest one
 concise, imperative commit message in the style of recent commits. Without
 an established style, use `scope: description` with the affected component
@@ -184,38 +146,28 @@ as scope. Split unrelated changes when preparing commits.
 
 ## Test and build runs go through `scripts/run.ps1`
 
-`scripts/run.ps1` is the only entry point for tests, builds, UI automation, 1C
-launches, and other long commands in this repository. Pass the applicable
-test or build command through the wrapper.
+Use `scripts/run.ps1 -Command '<command>' -TimeoutSec <seconds>` for
+tests, builds, debugging, UI automation, 1C launches and other long runs.
+Keep pytest, PDM, 1C executables and inline automation inside the wrapper.
+It runs an isolated PowerShell process and writes stdout, stderr and meta
+logs under `.artifacts/test-logs/`.
 
-The wrapper runs the command in an isolated PowerShell process with a timeout.
-It writes stdout, stderr, and meta logs to `.artifacts/test-logs/` and ends with
-a `==== Summary ====` block.
+Run one job at a time. Read the exit code and `==== Summary ====`.
+After a timeout or cleanup failure, confirm that the wrapper and its
+children have exited. Address the cause before retrying. Detach processes
+only on explicit request.
 
-- **How to run.** Pass the command with `-Command` and `-TimeoutSec`. Do not
-  start a test, build, or debug run by calling any of these directly: `pytest`,
-  `pdm run -p .dev pytest`, `1cv8`/`1cv8c`, `cmd /c` orchestration, or inline
-  automation scripts.
-- **One run at a time.** Read the exit code and summary. After a timeout or
-  cleanup failure, confirm that the wrapper and its children have exited
-  before starting another run.
-- **No retry loops.** Inspect the failure and address its cause before rerunning.
-- **No detached background processes** unless the user asked for them.
-- **Changing `scripts/run.ps1`.** Explain why first. It may clean up only its
-  own
-  child process tree (`taskkill /T`):
-  - never kill processes by name;
-  - never scan for "similar" processes or match command lines.
-
-  A process that survives the timeout was spawned wrongly. That is no reason to
-  widen the cleanup.
+Explain changes to the wrapper before editing it. Cleanup is limited to
+its own child tree (`taskkill /T`). Never select processes by name, by
+similarity or by command line. Fix how surviving processes were spawned.
 
 ## Long runs
 
-When choosing an unfamiliar timeout, use prior `DurationSec` entries in the runner's
-`.artifacts/test-logs/*.meta.log`. Start one run; prefer completion
-notifications or spaced checks. An authorized awaiter can handle a long wrapper run
-when delegating the wait helps. Continue independent work while waiting.
+Estimate unfamiliar timeouts from `DurationSec` in
+`.artifacts/test-logs/*.meta.log`. Start one run. Prefer completion
+notifications, an authorized awaiter or spaced checks. Continue independent
+work while waiting. After an interruption, locate the existing run and
+check its state before retrying any step with side effects.
 
 Read the wrapper's `==== Summary ====` and exit code before deciding whether
 to retry. For saved runs, use `Others/dev-utils/summarize-run-log.py`.
@@ -224,20 +176,22 @@ Open raw logs around the reported failure or when diagnosing a stalled run.
 ## Reserve shared 1C infobases on Emma
 
 Use [1c-infobase-management](.agents/skills/1c-infobase-management/SKILL.md)
-when sharing an Emma registration or the Emma-VM1 desktop. Current
-`run-1c-vm.py`, Exchange `test-1c` and the Evotor `ib-process` and
-`fresh-extension` commands reserve their server targets. Keep the normal
-machine-wide 1C lock. For direct Vanessa MCP,
-COM or Configurator access, reserve the target before preparation and keep
-it through session cleanup. Wait for other users. Never disconnect their
-sessions, restore over them or remove their locks. Use managed disposable
-copies only with a verified template for the requested configuration.
+for Emma registrations and the Emma-VM1 desktop. Keep the machine-wide
+1C lock. Managed VM jobs, Exchange `test-1c` and Evotor `ib-process` and
+`fresh-extension` reserve their server targets. For direct Vanessa MCP,
+COM or Configurator access, reserve before preparation through cleanup.
+Wait for others. Never disconnect their sessions, restore over them or
+remove their locks.
 
-Avoid ad hoc copies. The pool removes successful instances immediately,
-keeps failures for 3 days and reclaims abandoned copies after 7 days of
-inactivity. Protect needed copies with `.keep`. Preserve reservations and
-test evidence. Legacy test copies require individual review and explicit
-approval before automatic removal after 14 days without writes. Leave
-manual bases and archives alone.
+Run interactive checks on Emma-VM1. Report unsupported profiles or platform
+versions before using Emma's desktop. Check form type before choosing Vanessa.
+Ordinary forms (including УТ 10.3) need the thick client's ordinary
+application mode and manual checks or dedicated UI automation. Report host,
+actual platform version and UI coverage separately from syntax and COM.
+
+Use only verified, matching templates for disposable syntax copies.
+Save evidence outside the pool and protect needed copies with `.keep`.
+Legacy removal needs individual review and explicit approval. Leave manual
+bases and archives alone.
 
 <!-- agent-rules:end -->

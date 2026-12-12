@@ -1,15 +1,21 @@
 ---
 name: pdm-dev-workflow
-description: >-
-  Choose the root or nested .dev PDM project for dependency changes, dev
-  scripts, tests or a version bump in a checkout with .dev/pyproject.toml.
+description: Choose the root or .dev PDM project for scripts, tests, dependencies and package versions when both manifests exist.
 ---
 
-# PDM and the `.dev` project
+# PDM projects
 
-- The root owns runtime dependencies and the package version. Use
-  `pdm install` or `pdm sync` there; bump the package version there only.
-- `.dev/pyproject.toml` owns dev dependencies and `[tool.pdm.scripts]`,
-  with its own lock and venv. Use `pdm install -p .dev` and
-  `pdm run -p .dev <script>`.
-- Follow `AGENTS.md` for the lock resolver and required run wrapper.
+- **Run a check.** Look up the command in `.dev/pyproject.toml`
+  (`[tool.pdm.scripts]` or installed `[project.scripts]`). From the checkout
+  use `pdm run -p .dev <command>` inside the required wrapper. Check
+  `working_dir` when resolving relative paths. Use the existing environment.
+- **Change dependencies.** The root manifest defines runtime requirements.
+  Check the nested manifest for matching dependencies and editable sibling
+  checkouts. Preserve those local paths. Dev tools belong in the nested
+  dev group. Each project owns its lock and venv. Follow the resolver rule
+  in `AGENTS.md` before locking. For requested setup use `pdm sync` at the
+  root or `pdm install -p .dev` for development.
+- **Bump a package.** Follow the root `pyproject.toml`. Edit a literal
+  `[project].version` there. For dynamic versions follow the declared
+  source, usually `path` under `[tool.pdm.version]`. Leave the nested
+  project's own version alone. Check that the package reads the new value.

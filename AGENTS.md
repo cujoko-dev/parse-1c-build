@@ -233,4 +233,11 @@ it through session cleanup. Wait for other users. Never disconnect their
 sessions, restore over them or remove their locks. Use managed disposable
 copies only with a verified template for the requested configuration.
 
+Avoid ad hoc copies. The pool removes successful instances immediately,
+keeps failures for 3 days and reclaims abandoned copies after 7 days of
+inactivity. Protect needed copies with `.keep`. Preserve reservations and
+test evidence. Legacy test copies require individual review and explicit
+approval before automatic removal after 14 days without writes. Leave
+manual bases and archives alone.
+
 <!-- agent-rules:end -->

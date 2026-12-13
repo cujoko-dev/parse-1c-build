@@ -22,6 +22,7 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Natural Language :: Russian",
     "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Software Development",
     "Topic :: Utilities",
 ]

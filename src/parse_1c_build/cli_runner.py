@@ -1,7 +1,7 @@
 """Shared CLI subcommand runner: create processor, run with args, handle exceptions."""
 
-import sys
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from parse_1c_build import logger
 
@@ -20,4 +20,4 @@ def run_subcommand(
         processor.run(**get_run_kwargs(args))
     except Exception as exc:
         logger.exception(exc)
-        sys.exit(1)
+        raise SystemExit(1) from exc

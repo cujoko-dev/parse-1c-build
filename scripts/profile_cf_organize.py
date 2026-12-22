@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"copy: {copy_s:.3f}s")
 
     force = os.environ.get("P1CB_RUST_FORCE_PYTHON", "")
-    native = cf_layout._rust_organize_configuration_dir is not None  # noqa: SLF001
+    native = cf_layout._rust_organize_configuration_dir is not None
     mode = (
         "python"
         if (force.strip().casefold() in {"1", "true", "yes"} or not native)

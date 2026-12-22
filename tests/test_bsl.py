@@ -42,6 +42,7 @@ def _write(path: Path, text: str, encoding: str = "utf-8-sig") -> None:
 # Sample content from test_epf_src
 # ---------------------------------------------------------------------------
 
+
 @pytest.fixture(scope="module")
 def sample_plain_bsl():
     """Plain BSL from test_epf_src (e.g. UUID.0/module or UUID.0/text)."""
@@ -219,7 +220,7 @@ class TestSplitFile:
     def test_managed_form_empty_module_extracted(self, tmp_path):
         """Управляемая форма с пустым модулем — извлекается в пустой .bsl и placeholder в файле."""
         # Минимальный кортеж управляемой формы: 3-й элемент корня — модуль (пустая строка "")
-        content = "{4,\n{1,0},\n{1,0},\n\"\",\n0}\n"
+        content = '{4,\n{1,0},\n{1,0},\n"",\n0}\n'
         src = tmp_path / "b927dca7-1b18-485c-bd09-ca251dda9948.0"
         _write(src, content)
 
@@ -295,7 +296,9 @@ class TestRoundtrip:
 
         assert _read(src) == sample_plain_bsl
 
-    def test_managed_form_split_then_merge_restores(self, tmp_path, sample_managed_form_path):
+    def test_managed_form_split_then_merge_restores(
+        self, tmp_path, sample_managed_form_path
+    ):
         src = tmp_path / sample_managed_form_path.name
         src.write_bytes(sample_managed_form_path.read_bytes())
         original = _read_bytes(src)
@@ -336,12 +339,30 @@ class TestSplitDir:
         assert not (copied_epf_src / "bsl_renames.txt").exists()
         assert not (copied_epf_src / "renames.txt").exists()
         # Всё остальное в bin
-        assert (copied_epf_src / "bin" / "faa87ad8-a8e9-4e88-8a2c-739a776cfad5.0").exists()
-        assert (copied_epf_src / "bin" / "b927dca7-1b18-485c-bd09-ca251dda9948.0").exists()
-        assert (copied_epf_src / "bin" / "00884b3a-f65e-4956-8e79-e69cfac8c10e.0" / "module").exists()
-        assert (copied_epf_src / "bin" / "b5b7a1e8-0705-4409-b78b-32500d067116.0" / "text").exists()
-        assert not (copied_epf_src / "bin" / "b5b7a1e8-0705-4409-b78b-32500d067116.0" / "info.bsl").exists()
-        assert not (copied_epf_src / "bin" / "00884b3a-f65e-4956-8e79-e69cfac8c10e.0" / "form.bsl").exists()
+        assert (
+            copied_epf_src / "bin" / "faa87ad8-a8e9-4e88-8a2c-739a776cfad5.0"
+        ).exists()
+        assert (
+            copied_epf_src / "bin" / "b927dca7-1b18-485c-bd09-ca251dda9948.0"
+        ).exists()
+        assert (
+            copied_epf_src / "bin" / "00884b3a-f65e-4956-8e79-e69cfac8c10e.0" / "module"
+        ).exists()
+        assert (
+            copied_epf_src / "bin" / "b5b7a1e8-0705-4409-b78b-32500d067116.0" / "text"
+        ).exists()
+        assert not (
+            copied_epf_src
+            / "bin"
+            / "b5b7a1e8-0705-4409-b78b-32500d067116.0"
+            / "info.bsl"
+        ).exists()
+        assert not (
+            copied_epf_src
+            / "bin"
+            / "00884b3a-f65e-4956-8e79-e69cfac8c10e.0"
+            / "form.bsl"
+        ).exists()
 
     def test_skips_existing_bsl_files(self, tmp_path, sample_plain_bsl):
         (tmp_path / "module.bsl").write_text(sample_plain_bsl, encoding="utf-8-sig")
@@ -399,12 +420,16 @@ class TestMergeDir:
         # module, text
         ref_module = TEST_EPF_SRC / "00884b3a-f65e-4956-8e79-e69cfac8c10e.0" / "module"
         restored_module = bin_dir / "00884b3a-f65e-4956-8e79-e69cfac8c10e.0" / "module"
-        assert restored_module.read_text(encoding="utf-8-sig") == ref_module.read_text(encoding="utf-8-sig")
+        assert restored_module.read_text(encoding="utf-8-sig") == ref_module.read_text(
+            encoding="utf-8-sig"
+        )
         assert not (build_dir / "1_ФормаОбычная.bsl").exists()
 
         ref_text = TEST_EPF_SRC / "b5b7a1e8-0705-4409-b78b-32500d067116.0" / "text"
         restored_text = bin_dir / "b5b7a1e8-0705-4409-b78b-32500d067116.0" / "text"
-        assert restored_text.read_text(encoding="utf-8-sig") == ref_text.read_text(encoding="utf-8-sig")
+        assert restored_text.read_text(encoding="utf-8-sig") == ref_text.read_text(
+            encoding="utf-8-sig"
+        )
         assert not (build_dir / "0_Объект.bsl").exists()
 
         # Вторая управляемая форма

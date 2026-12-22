@@ -77,7 +77,7 @@ def _input_dirs_get() -> list[Path]:
 def _input_dirs_select_interactive(input_dirs: list[Path]) -> list[Path]:
     """Интерактивно выбирает входные каталоги для сборки."""
     if not input_dirs:
-        raise Exception(ERR_INTERACTIVE_NOT_FOUND)
+        raise FileNotFoundError(ERR_INTERACTIVE_NOT_FOUND)
 
     try:
         selected = questionary.checkbox(
@@ -95,10 +95,10 @@ def _input_dirs_select_interactive(input_dirs: list[Path]) -> list[Path]:
             qmark="build",
         ).ask()
     except KeyboardInterrupt as exc:
-        raise Exception(ERR_INTERACTIVE_CANCELLED) from exc
+        raise RuntimeError(ERR_INTERACTIVE_CANCELLED) from exc
 
     if selected is None:
-        raise Exception(ERR_INTERACTIVE_CANCELLED)
+        raise RuntimeError(ERR_INTERACTIVE_CANCELLED)
 
     return selected
 
@@ -318,7 +318,7 @@ class Builder(Processor):
         elif suffix in EXTENSIONS_MD_ERT:
             self._run_md_ert_build(input_dir_path, output_file_path)
         else:
-            raise Exception("Undefined output file type")
+            raise ValueError("Undefined output file type")
 
 
 def _input_dir_paths_get(args) -> list[Path]:
@@ -331,7 +331,7 @@ def _input_dir_paths_get(args) -> list[Path]:
 
     discovered = _input_dirs_get()
     if not discovered:
-        raise Exception(ERR_CWD_INPUTS_NOT_FOUND)
+        raise FileNotFoundError(ERR_CWD_INPUTS_NOT_FOUND)
 
     return discovered
 
@@ -355,7 +355,7 @@ def run(args) -> None:
             )
     except Exception as exc:
         logger.exception(exc)
-        raise SystemExit(1)
+        raise SystemExit(1) from exc
 
 
 def add_subparser(subparsers) -> None:

@@ -22,7 +22,9 @@ from parse_1c_build.parse import Parser
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Profile CF parse: v8unpack vs layout.")
+    parser = argparse.ArgumentParser(
+        description="Profile CF parse: v8unpack vs layout."
+    )
     parser.add_argument("--in", dest="input_cf", required=True, help="Путь к .cf/.cfe")
     parser.add_argument(
         "--out",
@@ -57,7 +59,7 @@ def main(argv: list[str] | None = None) -> int:
     wall0 = time.perf_counter()
 
     t0 = time.perf_counter()
-    proc._run_v8unpack_parse(input_cf, out_dir, raw=True)  # noqa: SLF001
+    proc._run_v8unpack_parse(input_cf, out_dir, raw=True)
     v8unpack_s = time.perf_counter() - t0
 
     layout_timings: dict[str, float] = {}
@@ -87,12 +89,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"out:   {out_dir}")
     print(f"files: {file_count}  bsl: {bsl_count}")
     print(f"wall:      {wall_s:8.3f}s")
-    print(
-        f"v8unpack:  {v8unpack_s:8.3f}s  ({100 * report['v8unpack_share']:.1f}%)"
-    )
-    print(
-        f"organize:  {organize_s:8.3f}s  ({100 * report['organize_share']:.1f}%)"
-    )
+    print(f"v8unpack:  {v8unpack_s:8.3f}s  ({100 * report['v8unpack_share']:.1f}%)")
+    print(f"organize:  {organize_s:8.3f}s  ({100 * report['organize_share']:.1f}%)")
     print("organize phases:")
     for name, seconds in sorted(layout_timings.items(), key=lambda x: -x[1]):
         share = (seconds / organize_s) if organize_s else 0.0

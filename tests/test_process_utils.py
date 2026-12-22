@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+
 from parse_1c_build.base import bundled_v8unpack_path
 from parse_1c_build.process_utils import ToolFailed, check_silent
 

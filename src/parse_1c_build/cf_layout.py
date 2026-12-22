@@ -153,7 +153,7 @@ def _config_uuid_from_root(dump_dir: Path) -> str:
         return uuid
     m = _RE_UUID.search(_read_text(root_path))
     if not m:
-        raise Exception(f"Cannot find configuration UUID in '{root_path}'")
+        raise ValueError(f"Cannot find configuration UUID in '{root_path}'")
     return m.group(0).lower()
 
 
@@ -177,7 +177,7 @@ def _discoverobjects(
     config_uuid = _config_uuid_from_root(dump_dir)
     config_path = dump_dir / config_uuid
     if not config_path.is_file():
-        raise Exception(f"Configuration descriptor missing: '{config_path}'")
+        raise FileNotFoundError(f"Configuration descriptor missing: '{config_path}'")
     config_text = _read_text(config_path)
     objects: list[MetaObject] = []
     top_level: set[str] = {config_uuid}
@@ -249,7 +249,7 @@ def _extract_plain_module(module_path: Path, dest_bsl: Path) -> bool:
         return False
     if decoded.strip() == "":
         dest_bsl.write_bytes(b"")
-        module_path.write_bytes("\r\n".encode("utf-8"))
+        module_path.write_bytes(b"\r\n")
         return True
     dest_bsl.write_bytes(body)
     module_path.write_bytes(b"\xef\xbb\xbf" + bsl.BSL_PLACEHOLDER.encode("utf-8"))
@@ -295,9 +295,8 @@ def _extract_root_prefixed_object(
                     f"{bsl.BIN_DIRNAME}/{obj.object_uuid}.2/text",
                 )
             )
-    elif form_path.is_file() and not form_path.is_dir():
-        if bsl.split_file(form_path, bsl_path):
-            renames.append((bsl_name, f"{bsl.BIN_DIRNAME}/{obj.object_uuid}.0"))
+    elif form_path.is_file() and bsl.split_file(form_path, bsl_path):
+        renames.append((bsl_name, f"{bsl.BIN_DIRNAME}/{obj.object_uuid}.0"))
 
 
 def _extract_object_modules(object_dir: Path, object_uuid: str) -> None:
@@ -333,11 +332,13 @@ def _extract_object_modules(object_dir: Path, object_uuid: str) -> None:
             if filename == "text":
                 texts.append(path)
             elif (
-                bsl.is_managed_form_file(path)
-                and path.name.removesuffix(".0").lower() != object_uuid_l
+                (
+                    bsl.is_managed_form_file(path)
+                    and path.name.removesuffix(".0").lower() != object_uuid_l
+                )
+                or filename == "module"
+                and base.name.endswith(".0")
             ):
-                form_items.append(path)
-            elif filename == "module" and base.name.endswith(".0"):
                 form_items.append(path)
 
     def _add_plain(text_path: Path, bsl_name: str, *, raw: bytes | None = None) -> None:
@@ -416,9 +417,7 @@ def _extract_object_modules(object_dir: Path, object_uuid: str) -> None:
                 item.name if bsl.is_managed_form_file(item) else item.parent.name
             )
             internal_stem = internal_name.removesuffix(".0")
-            form_bsl_name = (
-                f"{Path(form_bsl_name).stem}_{internal_stem[:8]}.bsl"
-            )
+            form_bsl_name = f"{Path(form_bsl_name).stem}_{internal_stem[:8]}.bsl"
         if form_bsl_name and bsl.split_file(item, object_dir / form_bsl_name):
             bsl_renames.append((form_bsl_name, f"{bsl.BIN_DIRNAME}/{companion}"))
 

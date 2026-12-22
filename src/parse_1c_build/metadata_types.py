@@ -69,4 +69,3 @@ CONFIG_MODULE_SLOTS: dict[int, str] = {
     7: "Сеанс",
     8: "ВнешнееСоединение",
 }
-

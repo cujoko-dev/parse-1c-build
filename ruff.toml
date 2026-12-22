@@ -1,0 +1,3 @@
+[lint.per-file-ignores]
+# PDM uses "-e file://..." for editable sibling projects in the dev group.
+".dev/pyproject.toml" = ["RUF200"]

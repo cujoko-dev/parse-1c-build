@@ -19,8 +19,9 @@ file is fed back to v8unpack.
 import re
 import shutil
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Literal
+from typing import Literal
 
 from loguru import logger
 
@@ -259,9 +260,8 @@ def _find_empty_string(content: str) -> tuple[int, int] | None:
             continue
 
         j = i + 1
-        if j < n and content[j] == '"':
-            if j + 1 >= n or content[j + 1] != '"':
-                return (i + 1, j)
+        if j < n and content[j] == '"' and (j + 1 >= n or content[j + 1] != '"'):
+            return (i + 1, j)
 
         j = i + 1
         while j < n:
@@ -307,13 +307,8 @@ def _extract_plain_module(
 def _looks_like_tuple_module(content: str) -> bool:
     """True if content looks like a 1C tuple that may embed a BSL module."""
     stripped = content.lstrip("\ufeff").lstrip()
-    if not stripped.startswith("{"):
-        return False
-    # XML schemas / other UUID.0 payloads are not tuple forms; the tuple regex
-    # can hang (catastrophic backtracking) on them.
-    if stripped.startswith("<?xml") or stripped.startswith("<"):
-        return False
-    return True
+    # Avoid running the tuple regex on XML and other non-tuple payloads.
+    return stripped.startswith("{")
 
 
 def _extract_managed_form(
@@ -495,7 +490,7 @@ def _apply_bin_layout(root: Path) -> None:
         rel = p.relative_to(root)
         rel_str = str(rel).replace("\\", "/")
         prefix = BIN_DIRNAME + "/"
-        target = rel_str[len(prefix) :] if rel_str.startswith(prefix) else rel_str
+        target = rel_str.removeprefix(prefix)
         renames_txt_entries.append((target, rel_str))
     meta_path = root / META_DIRNAME
     renames_txt_path = meta_path / "renames.txt"
@@ -563,17 +558,15 @@ def split_dir(
                 f"{BIN_DIRNAME}/{companion}" if use_bin_layout else companion
             )
 
-            def _choose_bsl_name(base_name: str) -> str:
-                existing = existing_companion_to_bsl.get(
-                    companion_afterbin
-                ) or existing_companion_to_bsl.get(companion)
-                return existing if existing else f"{base_name}.bsl"
+            existing_name = existing_companion_to_bsl.get(
+                companion_afterbin
+            ) or existing_companion_to_bsl.get(companion)
 
             if _is_managed_form_file(item):
                 form_name = _get_form_or_object_name(root, item.name)
                 if form_name:
                     base_name = BSL_PREFIX_FORM + form_name
-                    bsl_name = _choose_bsl_name(base_name)
+                    bsl_name = existing_name or f"{base_name}.bsl"
                     bsl_dest_path = root / bsl_name
                     renames_entry = (bsl_name, companion)
             elif item.name in ("module", "text") and rel.parts:
@@ -583,7 +576,7 @@ def split_dir(
                     if item.name == "module":
                         if obj_name:
                             base_name = BSL_PREFIX_FORM + obj_name
-                            bsl_name = _choose_bsl_name(base_name)
+                            bsl_name = existing_name or f"{base_name}.bsl"
                             bsl_dest_path = root / bsl_name
                             renames_entry = (bsl_name, companion)
                     else:
@@ -591,7 +584,7 @@ def split_dir(
                         base_name = BSL_PREFIX_OBJECT + (
                             obj_name if obj_name else "Объект"
                         )
-                        bsl_name = _choose_bsl_name(base_name)
+                        bsl_name = existing_name or f"{base_name}.bsl"
                         bsl_dest_path = root / bsl_name
                         renames_entry = (bsl_name, companion)
         if split_file(item, bsl_dest_path):
@@ -632,10 +625,13 @@ def merge_dir(dir_path: Path) -> int:
                 bsl_name, companion = parts[0].strip(), parts[1].strip()
                 bsl_path = dir_path / bsl_name
                 base_path = dir_path / companion
-                if bsl_path.exists() and base_path.exists():
-                    if merge_file(bsl_path, base_path):
-                        bsl_path.unlink()
-                        count += 1
+                if (
+                    bsl_path.exists()
+                    and base_path.exists()
+                    and merge_file(bsl_path, base_path)
+                ):
+                    bsl_path.unlink()
+                    count += 1
     if count:
         logger.debug(f"Merged BSL into {count} file(s) in '{dir_path}'")
     return count
@@ -696,8 +692,7 @@ def prepare_temp_for_build(input_dir_path: Path, temp_parent: Path) -> Path:
                 continue
             parts = line.split(RENAMES_ARROW, 1)
             bsl_name, companion = parts[0].strip(), parts[1].strip()
-            if companion.startswith(prefixbin):
-                companion = companion[len(prefixbin) :]
+            companion = companion.removeprefix(prefixbin)
             tf.write(f"{bsl_name}{RENAMES_ARROW}{companion}\n")
 
     merge_dir(temp_source_dir_path)

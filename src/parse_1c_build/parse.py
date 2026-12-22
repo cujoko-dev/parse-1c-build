@@ -52,7 +52,7 @@ def _input_files_get() -> list[Path]:
 def _input_files_select_interactive(file_paths: list[Path]) -> list[Path]:
     """Интерактивно выбирает входные файлы для разбора."""
     if not file_paths:
-        raise Exception(ERR_INTERACTIVE_NOT_FOUND)
+        raise FileNotFoundError(ERR_INTERACTIVE_NOT_FOUND)
 
     try:
         selected = questionary.checkbox(
@@ -68,10 +68,10 @@ def _input_files_select_interactive(file_paths: list[Path]) -> list[Path]:
             qmark="parse",
         ).ask()
     except KeyboardInterrupt as exc:
-        raise Exception(ERR_INTERACTIVE_CANCELLED) from exc
+        raise RuntimeError(ERR_INTERACTIVE_CANCELLED) from exc
 
     if selected is None:
-        raise Exception(ERR_INTERACTIVE_CANCELLED)
+        raise RuntimeError(ERR_INTERACTIVE_CANCELLED)
 
     return selected
 
@@ -80,7 +80,7 @@ def _prepare_output_dir(output_dir_path: Path) -> None:
     """Удаляет старый каталог распаковки перед новым парсингом."""
     if output_dir_path.exists():
         if not output_dir_path.is_dir():
-            raise Exception(
+            raise NotADirectoryError(
                 f"Output path exists and is not a directory: '{output_dir_path}'"
             )
         shutil.rmtree(output_dir_path, ignore_errors=False)
@@ -174,7 +174,7 @@ class Parser(Processor):
         try:
             exit_code = run_silent([bat_file.name])
             if exit_code:
-                raise Exception(
+                raise RuntimeError(
                     f"parsing '{input_file_path}' with V8Reader failed",
                     exit_code,
                 )
@@ -251,7 +251,7 @@ class Parser(Processor):
         elif suffix in EXTENSIONS_MD_ERT:
             self._run_md_ert(input_file_path, output_dir_path)
         else:
-            raise Exception("Undefined input file type")
+            raise ValueError("Undefined input file type")
 
 
 def _input_file_paths_get(args) -> list[Path]:
@@ -264,7 +264,7 @@ def _input_file_paths_get(args) -> list[Path]:
 
     discovered = _input_files_get()
     if not discovered:
-        raise Exception(ERR_CWD_INPUTS_NOT_FOUND)
+        raise FileNotFoundError(ERR_CWD_INPUTS_NOT_FOUND)
 
     return discovered
 
@@ -288,7 +288,7 @@ def run(args) -> None:
             )
     except Exception as exc:
         logger.exception(exc)
-        raise SystemExit(1)
+        raise SystemExit(1) from exc
 
 
 def add_subparser(subparsers) -> None:

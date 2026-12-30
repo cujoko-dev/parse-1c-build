@@ -126,6 +126,26 @@ exit 2 means nothing started. For exit 75 wait with `-LockWaitSec`.
 - For BSL edits, follow `Others/dev-utils/skills/bsl-evotor-formatting/SKILL.md`
   and preserve encoding and line endings.
 
+## Code Mode / Code Acting
+
+- Prefer running code for any task or step it can handle reliably and
+  cost-effectively, especially deterministic, repetitive, bulk or rule-based
+  work. Handle trivial steps directly when that costs less.
+- Check for suitable scripts, utilities and libraries before building a tool.
+  Reuse or extend existing tools where practical. Write and run temporary
+  scripts as needed. Batch similar operations in a single routine when possible.
+- Filter, aggregate and transform data in code before bringing it into model
+  context. Omit raw data when compact, structured results suffice.
+- Verify new or changed tools and check their output against source data or
+  known results before relying on it.
+- When reuse across sessions is likely and in scope, keep verified tools
+  in the project's usual location. Make them easy for other agents to find
+  and run through existing entry points or documentation. Keep one-off
+  scripts out of the project. Avoid duplicate tools and needless complexity.
+- Never substitute heuristics for semantic analysis, engineering judgment
+  or decisions that depend on context. Apply the same safety and permission
+  limits to writing and running code as to direct actions.
+
 ## Invariants and decisions
 
 Preserve established contracts. Check local invariants against requirements,
